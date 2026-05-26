@@ -1,65 +1,150 @@
-import Image from "next/image";
+'use client'
+
+import { useState, useEffect } from 'react'
+import { supabase } from '../lib/supabase'
+import { useRouter } from 'next/navigation'
 
 export default function Home() {
+  const [form, setForm] = useState({
+    nom: '',
+    description: '',
+    technologies: '',
+    langue: 'Français'
+  })
+  const [readme, setReadme] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [user, setUser] = useState<any>(null)
+  const router = useRouter()
+
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => {
+      if (!data.user) {
+        router.push('/login')
+      } else {
+        setUser(data.user)
+      }
+    })
+  }, [])
+
+  const handleLogout = async () => {
+    await supabase.auth.signOut()
+    router.push('/login')
+  }
+
+  const handleSubmit = async () => {
+    setLoading(true)
+    try {
+      const res = await fetch('/api/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(form)
+      })
+      const data = await res.json()
+      setReadme(data.readme)
+    } catch (error) {
+      alert('Erreur lors de la génération, réessaie !')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  if (!user) return (
+    <main className="min-h-screen bg-gray-950 flex items-center justify-center">
+      <p className="text-white">Chargement...</p>
+    </main>
+  )
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+    <main className="min-h-screen bg-gray-950 text-white p-8">
+      <div className="max-w-2xl mx-auto">
+
+        {/* Header */}
+        <div className="flex justify-between items-center mb-10">
+          <div>
+            <h1 className="text-4xl font-bold">README Generator</h1>
+            <p className="text-gray-400 mt-1">Connecté : {user.email}</p>
+          </div>
+          <button
+            onClick={handleLogout}
+            className="text-sm bg-gray-800 hover:bg-gray-700 px-4 py-2 rounded-lg transition"
           >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
+            Déconnexion
+          </button>
+        </div>
+
+        {/* Formulaire */}
+        <div className="bg-gray-900 rounded-2xl p-6 flex flex-col gap-4">
+          
+          <div>
+            <label className="text-sm text-gray-400 mb-1 block">Nom du projet</label>
+            <input
+              className="w-full bg-gray-800 rounded-lg px-4 py-2 text-white outline-none focus:ring-2 focus:ring-purple-500"
+              placeholder="Ex: my-awesome-app"
+              value={form.nom}
+              onChange={e => setForm({...form, nom: e.target.value})}
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+          </div>
+
+          <div>
+            <label className="text-sm text-gray-400 mb-1 block">Description</label>
+            <textarea
+              className="w-full bg-gray-800 rounded-lg px-4 py-2 text-white outline-none focus:ring-2 focus:ring-purple-500 h-28 resize-none"
+              placeholder="Décris ce que fait ton projet..."
+              value={form.description}
+              onChange={e => setForm({...form, description: e.target.value})}
+            />
+          </div>
+
+          <div>
+            <label className="text-sm text-gray-400 mb-1 block">Technologies utilisées</label>
+            <input
+              className="w-full bg-gray-800 rounded-lg px-4 py-2 text-white outline-none focus:ring-2 focus:ring-purple-500"
+              placeholder="Ex: React, Node.js, PostgreSQL"
+              value={form.technologies}
+              onChange={e => setForm({...form, technologies: e.target.value})}
+            />
+          </div>
+
+          <div>
+            <label className="text-sm text-gray-400 mb-1 block">Langue du README</label>
+            <select
+              className="w-full bg-gray-800 rounded-lg px-4 py-2 text-white outline-none focus:ring-2 focus:ring-purple-500"
+              value={form.langue}
+              onChange={e => setForm({...form, langue: e.target.value})}
+            >
+              <option>Français</option>
+              <option>English</option>
+              <option>Arabe</option>
+            </select>
+          </div>
+
+          <button
+            onClick={handleSubmit}
+            disabled={loading || !form.nom || !form.description}
+            className="w-full bg-purple-600 hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg py-3 font-semibold transition"
           >
-            Documentation
-          </a>
+            {loading ? 'Génération en cours...' : '✨ Générer le README'}
+          </button>
+
         </div>
-      </main>
-    </div>
-  );
+
+        {/* Résultat */}
+        {readme && (
+          <div className="mt-6 bg-gray-900 rounded-2xl p-6">
+            <div className="flex justify-between items-center mb-3">
+              <h2 className="font-semibold text-lg">Ton README</h2>
+              <button
+                onClick={() => navigator.clipboard.writeText(readme)}
+                className="text-sm bg-gray-800 hover:bg-gray-700 px-3 py-1 rounded-lg transition"
+              >
+                📋 Copier
+              </button>
+            </div>
+            <pre className="text-sm text-gray-300 whitespace-pre-wrap font-mono">{readme}</pre>
+          </div>
+        )}
+
+      </div>
+    </main>
+  )
 }
